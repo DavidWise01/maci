@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MACI · Machine ACI — role-attributed, decision-chained machine-to-machine messages</title>
+<meta name="description" content="MACI (Machine Artfully Crafted Intelligence) — a JSON message envelope that carries role, authority level, and decision-chain references in every agent-to-agent exchange, so a multi-agent audit is the graph itself. The machine-facing member of the ACI family; converts to and from HACI. Live decision-chain DAG + validator. David Lee Wise / Bridge-Burners LLC, ROOT0.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500&family=Spectral:ital,wght@0,300;0,400;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--sea:#0a0f1c;--line:rgba(140,160,200,.16);--lead:#92a0b8;--lead-dim:#566074;
+    --parch:#e3e8f0;--parch-dim:#aeb6c8;--gold:#d9a441;--aci:#7e86e6;--frost:#5cc8e6;
+    --command:#b070c8;--proposal:#44cc7a;--evidence:#d9a441;--question:#5ad6c8;
+    --code:#73b3a3;--document:#aeb6c8;--decision:#e06b9a;--delegate:#7e86e6;}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--sea);color:var(--parch);font-family:"Spectral",Georgia,serif;line-height:1.58;
+    -webkit-font-smoothing:antialiased;background-image:radial-gradient(1100px 620px at 82% -12%,rgba(92,200,230,.12),transparent 60%);
+    display:flex;justify-content:center}
+  .card{max-width:780px;width:100%;padding:34px 24px 56px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--frost)}
+  h1{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:clamp(38px,9vw,58px);margin:6px 0 0;line-height:.96;letter-spacing:-.5px}
+  h1 .gk{display:block;font-size:.30em;color:var(--lead);letter-spacing:.05em;margin-top:7px;font-style:italic}
+  .sub{font-style:italic;font-weight:300;color:var(--parch-dim);font-size:16px;margin:16px 0 0;max-width:64ch}
+  .sub b{color:var(--frost);font-style:normal;font-weight:400}
+  h2{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--frost);
+    margin:32px 0 12px;font-weight:500;border-top:1px solid var(--line);padding-top:18px;opacity:.92}
+  p.body{font-size:15px;color:var(--parch-dim);max-width:65ch} p.body b{color:var(--parch)}
+  code.k{font-family:"IBM Plex Mono",monospace;font-size:.92em;color:var(--frost)}
+
+  pre.env{background:#070b15;border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;
+    font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.55;color:var(--parch-dim)}
+  pre.env .key{color:var(--frost)} pre.env .str{color:var(--proposal)} pre.env .num{color:var(--evidence)}
+  pre.env .cm{color:var(--lead-dim);font-style:italic}
+
+  .roletab{display:grid;grid-template-columns:auto auto 1fr;gap:6px 14px;font-size:13.5px;background:rgba(0,0,0,.22);
+    border:1px solid var(--line);border-radius:8px;padding:14px 16px;align-items:baseline}
+  .roletab .ro{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
+  .roletab .hq{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--lead)}
+  .roletab .rl{color:var(--parch-dim);font-size:13px}
+
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px;align-items:center}
+  button{cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.18));border:1px solid var(--line);
+    border-radius:5px;color:var(--parch);font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.03em;padding:8px 12px;transition:.15s}
+  button:hover{border-color:rgba(92,200,230,.5);background:rgba(92,200,230,.08)}
+  button.primary{border-color:rgba(92,200,230,.55);color:var(--frost)}
+  .hint{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--lead-dim)}
+
+  .dagwrap{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:6px;overflow-x:auto}
+  svg.dag{display:block;min-width:720px;width:100%}
+  svg.dag text{font-family:"IBM Plex Mono",monospace}
+  .stats{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;font-family:"IBM Plex Mono",monospace;font-size:11px}
+  .stats .s{border:1px solid var(--line);border-radius:20px;padding:4px 11px} .stats .s b{font-weight:700}
+  .verdict{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--lead);margin-top:10px;line-height:1.7}
+  .verdict b{color:var(--proposal)}
+  .trace{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--parch-dim);margin-top:8px;line-height:1.7;white-space:pre-wrap}
+
+  .vrules{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--parch-dim);line-height:1.8;
+    background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:8px;padding:12px 15px;margin-top:6px}
+  .vrules b{color:var(--frost)}
+  #valout{font-family:"IBM Plex Mono",monospace;font-size:11.5px;line-height:1.85;margin-top:10px;min-height:20px}
+  #valout .ok{color:var(--proposal)} #valout .err{color:var(--decision)} #valout .dim{color:var(--lead-dim)}
+
+  .note{margin-top:28px;border-top:1px solid var(--line);padding-top:15px;font-family:"IBM Plex Mono",monospace;
+    font-size:11px;line-height:1.85;color:var(--lead-dim)}
+  .note b{color:var(--frost);font-weight:500}
+  .foot{display:flex;justify-content:space-between;margin-top:22px;font-family:"IBM Plex Mono",monospace;
+    font-size:10.5px;color:var(--lead-dim);letter-spacing:.05em;flex-wrap:wrap;gap:6px}
+  .foot a{color:var(--frost);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="eyebrow">ACI family · member M · design + working PoC · .maci</div>
+  <h1>MACI · Machine ACI<span class="gk">Machine Artfully Crafted Intelligence · who said what, between agents</span></h1>
+  <p class="sub">When agents talk — tool calls, multi-agent frameworks, orchestration pipelines — a proposal from Agent A, approved by Agent B, executed by Agent C arrives at the audit log as <b>three undifferentiated JSON blobs</b>. Nobody can reconstruct who proposed, who approved, whether the approval referenced that proposal, or what evidence informed it. MACI is a <b>message envelope</b> that carries role, authority level, and decision-chain references in every exchange — so the audit <i>is the graph itself</i>. The machine-facing member of the <b>ACI</b> family, twin to <b>HACI</b>.</p>
+
+  <h2>the envelope</h2>
+  <p class="body" style="margin:0 0 10px">Every MACI message is one JSON object. <code class="k">refs</code> points at the messages this one responds to — that is the whole trick: every message names its antecedents, so the conversation is a directed acyclic graph you can walk.</p>
+  <pre class="env"><span class="cm">// one message in a .maci stream</span>
+{
+  <span class="key">"maci"</span>: <span class="str">"0.1.0"</span>,
+  <span class="key">"id"</span>: <span class="str">"m-0004"</span>,
+  <span class="key">"ts"</span>: <span class="str">"2026-06-26T12:00:00Z"</span>,
+  <span class="key">"from"</span>: <span class="str">"agent-beta"</span>,
+  <span class="key">"role"</span>: <span class="str">"DECISION"</span>,
+  <span class="key">"authority"</span>: <span class="str">"sovereign"</span>,    <span class="cm">// sovereign · delegated · advisory · observer</span>
+  <span class="key">"content"</span>: <span class="str">"use work-stealing as agent-alpha proposed"</span>,
+  <span class="key">"refs"</span>: [<span class="str">"m-0003"</span>, <span class="str">"m-0004"</span>],  <span class="cm">// the decision chain</span>
+  <span class="key">"status"</span>: <span class="str">"approved"</span>      <span class="cm">// pending · approved · rejected · executed · superseded</span>
+}</pre>
+
+  <h2>the eight speech acts</h2>
+  <div class="roletab">
+    <span class="ro" style="color:var(--command)">COMMAND</span><span class="hq">HACI&nbsp;!</span><span class="rl">authoritative instruction</span>
+    <span class="ro" style="color:var(--proposal)">PROPOSAL</span><span class="hq">HACI&nbsp;a…</span><span class="rl">advisory suggestion from an agent</span>
+    <span class="ro" style="color:var(--evidence)">EVIDENCE</span><span class="hq">HACI&nbsp;&gt;</span><span class="rl">observed fact, test result, measurement</span>
+    <span class="ro" style="color:var(--question)">QUESTION</span><span class="hq">HACI&nbsp;?</span><span class="rl">request for information or decision</span>
+    <span class="ro" style="color:var(--code)">CODE</span><span class="hq">HACI&nbsp;```</span><span class="rl">an executable artifact</span>
+    <span class="ro" style="color:var(--document)">DOCUMENT</span><span class="hq">HACI&nbsp;A…</span><span class="rl">narrative, context, documentation</span>
+    <span class="ro" style="color:var(--decision)">DECISION</span><span class="hq">new</span><span class="rl">approves / rejects a prior message — must carry <code class="k">refs</code></span>
+    <span class="ro" style="color:var(--delegate)">DELEGATE</span><span class="hq">new</span><span class="rl">transfers authority to another agent for a scope</span>
+  </div>
+  <p class="body" style="margin-top:10px">Six map straight onto HACI's roles; two are new because machines need them. A <b>DECISION</b> isn't a new order — it's a response to a specific prior message ("yes, use work-stealing as proposed in m-0003"), which is why it must reference what it decides on. A <b>DELEGATE</b> creates a chain of custody: a human delegates to an orchestrator who delegates to workers.</p>
+
+  <h2>the live decision chain</h2>
+  <p class="body" style="margin:0 0 10px">A realistic build: a human commands a scheduler, two agents propose and benchmark, the human decides and delegates, an agent writes the code under delegated authority, another verifies. Twelve messages — drawn as the DAG their <code class="k">refs</code> describe.</p>
+  <div class="controls">
+    <button class="primary" id="runbtn">▶ build the conversation</button>
+    <button id="jsonbtn">{ } show .maci JSON</button>
+    <span class="hint">ported verbatim from <b style="color:var(--frost)">maci.py</b> — same validation, same DAG</span>
+  </div>
+  <div class="dagwrap"><svg class="dag" id="dag" viewBox="0 0 760 360" preserveAspectRatio="xMinYMin meet"></svg></div>
+  <div class="stats" id="stats"></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="trace" id="trace"></div>
+  <pre class="env" id="jsonout" style="display:none;margin-top:12px;max-height:320px;overflow:auto"></pre>
+
+  <h2>the validator — eight rules, no exceptions</h2>
+  <div class="vrules">
+    <b>V001</b> message IDs unique in scope &nbsp;·&nbsp; <b>V002</b> role ∈ the eight &nbsp;·&nbsp; <b>V003</b> authority ∈ {sovereign, delegated, advisory, observer}<br>
+    <b>V004</b> status valid &nbsp;·&nbsp; <b>V005</b> every DECISION has refs &nbsp;·&nbsp; <b>V006</b> a DECISION's status is approved | rejected<br>
+    <b>V007</b> every ref resolves to a real message &nbsp;·&nbsp; <b>V008</b> a DELEGATE names its scope &nbsp;·&nbsp; plus: the refs graph must be <b>acyclic</b>
+  </div>
+  <div class="controls" style="margin-top:12px">
+    <button id="b5">DECISION without refs</button>
+    <button id="b6">DECISION status "maybe"</button>
+    <button id="b7">ref a ghost message</button>
+    <button id="b8">DELEGATE, empty scope</button>
+    <button id="bok">a valid PROPOSAL</button>
+  </div>
+  <div id="valout"><span class="dim">— run the conversation first, then try to add a message —</span></div>
+
+  <h2>two skins, one conversation</h2>
+  <p class="body" style="margin-top:0">A HACI document <i>is</i> a MACI stream wearing Markdown; a MACI stream <i>is</i> a HACI document wearing JSON. The mapping is exact for the six shared roles, and the conversion runs both ways — <code class="k">! BUILD X</code> ⇄ <code class="k">{role:"COMMAND"}</code>. The one thing HACI's line-adjacency only <i>implies</i>, MACI's <code class="k">refs</code> make <b>explicit</b>. See the two brothers side by side, and convert live, at <a href="https://davidwise01.github.io/eskimo-brothers/" style="color:var(--frost)">eskimo&#8209;brothers ↗</a>.</p>
+
+  <div class="note">
+    <b>what this is.</b> MACI v0.1 is a published design (<code>maci-design.haci</code>, itself written in HACI) plus a working proof-of-concept (<code>maci.py</code> — Message, Conversation, the eight validation rules, Kahn's-algorithm cycle detection, chain-walk, and the HACI↔MACI converter; both ship in this repo). Like HACI, it is a <b>defensive publication</b> under the Technical Disclosure Commons — prior art, not a patent — for a JSON message envelope that carries inline role attribution + authority levels + a decision-chain DAG for multi-agent provenance, and for the <b>.maci</b> stream format. The <b>M</b> member of the ACI family; <b>DACI</b> (distributed) is reserved.
+    <br><b>honest line.</b> the demo above runs the actual ported logic in your browser — the DAG, the stats, the cycle check, and every validator verdict are computed live, not canned.
+  </div>
+
+  <div class="foot">
+    <span>MACI · v0.1 · .maci · 2026-06-26</span>
+    <span>David Lee Wise · Bridge-Burners LLC · <a href="https://davidwise01.github.io/aci-namespace/">the ACI namespace ↗</a></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // ─────────────────────────────────────────────────────────────
+  //  MACI — ported from maci.py (Message + Conversation + validate)
+  // ─────────────────────────────────────────────────────────────
+  var VALID_ROLES={COMMAND:1,PROPOSAL:1,EVIDENCE:1,QUESTION:1,CODE:1,DOCUMENT:1,DECISION:1,DELEGATE:1};
+  var VALID_AUTH={sovereign:1,delegated:1,advisory:1,observer:1};
+  var VALID_STATUS={pending:1,approved:1,rejected:1,executed:1,superseded:1};
+  var ROLE_COL={COMMAND:'var(--command)',PROPOSAL:'var(--proposal)',EVIDENCE:'var(--evidence)',
+    QUESTION:'var(--question)',CODE:'var(--code)',DOCUMENT:'var(--document)',DECISION:'var(--decision)',DELEGATE:'var(--delegate)'};
+
+  function Conversation(){ this.messages=[]; this.ids={}; this.index={}; }
+  Conversation.prototype.validate=function(m){
+    var e=[];
+    if(this.ids[m.id]) e.push("V001 duplicate id '"+m.id+"'");
+    if(!VALID_ROLES[m.role]) e.push("V002 invalid role '"+m.role+"'");
+    if(m.authority && !VALID_AUTH[m.authority]) e.push("V003 invalid authority '"+m.authority+"'");
+    if(m.status && !VALID_STATUS[m.status]) e.push("V004 invalid status '"+m.status+"'");
+    if(m.role==='DECISION' && (!m.refs||!m.refs.length)) e.push("V005 DECISION must reference a prior message");
+    if(m.role==='DECISION' && m.status!=='approved' && m.status!=='rejected') e.push("V006 DECISION status must be approved|rejected, got '"+(m.status||'none')+"'");
+    (m.refs||[]).forEach(function(r){ if(!this.ids[r]) e.push("V007 ref '"+r+"' matches no message"); },this);
+    if(m.role==='DELEGATE' && !m.content) e.push("V008 DELEGATE must specify scope in content");
+    return e;
+  };
+  Conversation.prototype.add=function(m){
+    var e=this.validate(m);
+    if(!e.length){ this.messages.push(m); this.ids[m.id]=1; this.index[m.id]=m; }
+    return e;
+  };
+  Conversation.prototype.stats=function(){ var c={}; this.messages.forEach(function(m){c[m.role]=(c[m.role]||0)+1;}); return c; };
+  Conversation.prototype.detectCycles=function(){
+    var indeg={},g={},all=[];
+    this.messages.forEach(function(m){ all.push(m.id); if(indeg[m.id]==null)indeg[m.id]=0;
+      (m.refs||[]).forEach(function(r){ (g[r]=g[r]||[]).push(m.id); indeg[m.id]=(indeg[m.id]||0)+1; }); });
+    var q=all.filter(function(id){return !indeg[id];}),seen=0;
+    while(q.length){ var id=q.shift(); seen++; (g[id]||[]).forEach(function(c){ if(--indeg[c]===0)q.push(c); }); }
+    return seen!==all.length;
+  };
+  Conversation.prototype.getChain=function(id){
+    if(!this.index[id]) return [];
+    var chain=[],vis={},st=[id];
+    while(st.length){ var x=st.pop(); if(vis[x])continue; vis[x]=1; var m=this.index[x]; if(m){ chain.push(m); st=st.concat(m.refs||[]); } }
+    var ord={}; this.messages.forEach(function(m,i){ord[m.id]=i;});
+    chain.sort(function(a,b){return (ord[a.id]||0)-(ord[b.id]||0);});
+    return chain;
+  };
+
+  // the run_demo() conversation, verbatim
+  function buildDemo(){
+    var c=new Conversation();
+    function M(o){ o.refs=o.refs||[]; o.authority=o.authority||(o.role==='COMMAND'?'sovereign':'advisory'); o.status=o.status||null; return o; }
+    c.add(M({id:'m-0001',role:'COMMAND',from:'human',authority:'sovereign',content:'build a task scheduler with priority and timeout'}));
+    c.add(M({id:'m-0002',role:'PROPOSAL',from:'agent-alpha',refs:['m-0001'],content:'use a min-heap for O(log n) priority extraction'}));
+    c.add(M({id:'m-0003',role:'PROPOSAL',from:'agent-alpha',refs:['m-0001'],content:'use work-stealing for thread distribution'}));
+    c.add(M({id:'m-0004',role:'EVIDENCE',from:'agent-beta',refs:['m-0003'],content:'benchmarks show work-stealing is 2.3x faster for uneven loads'}));
+    c.add(M({id:'m-0005',role:'EVIDENCE',from:'agent-beta',refs:['m-0003'],content:'round-robin wastes 40% of idle core capacity'}));
+    c.add(M({id:'m-0006',role:'QUESTION',from:'agent-alpha',refs:['m-0001'],content:'should timeout be per-task or global?'}));
+    c.add(M({id:'m-0007',role:'DECISION',from:'human',refs:['m-0003','m-0004','m-0005'],authority:'sovereign',status:'approved',content:'use work-stealing as proposed'}));
+    c.add(M({id:'m-0008',role:'DECISION',from:'human',refs:['m-0006'],authority:'sovereign',status:'approved',content:'use per-task timeout'}));
+    c.add(M({id:'m-0009',role:'DELEGATE',from:'human',refs:['m-0007','m-0008'],authority:'sovereign',content:'implement scheduler per approved proposals m-0007 and m-0008'}));
+    c.add(M({id:'m-0010',role:'CODE',from:'agent-alpha',refs:['m-0009'],authority:'delegated',content:'class Scheduler:\n    def __init__(self, n_workers):\n        self.deques = [deque() for _ in range(n_workers)]'}));
+    c.add(M({id:'m-0011',role:'EVIDENCE',from:'agent-beta',refs:['m-0010'],content:'scheduler instantiated with 8 workers, all deques empty, ready'}));
+    c.add(M({id:'m-0012',role:'EVIDENCE',from:'agent-beta',refs:['m-0010'],content:'all 47 tests passing, 0.3s total runtime'}));
+    return c;
+  }
+
+  // ── layered DAG layout: depth = longest ref-path from a root ──
+  function layout(conv){
+    var idx=conv.index, depth={};
+    function d(id){ if(depth[id]!=null)return depth[id]; var m=idx[id]; if(!m||!m.refs.length){return depth[id]=0;}
+      var mx=0; m.refs.forEach(function(r){ mx=Math.max(mx,d(r)+1); }); return depth[id]=mx; }
+    conv.messages.forEach(function(m){ d(m.id); });
+    var cols={}; conv.messages.forEach(function(m){ (cols[depth[m.id]]=cols[depth[m.id]]||[]).push(m); });
+    var pos={}, maxRows=0;
+    Object.keys(cols).forEach(function(k){ maxRows=Math.max(maxRows,cols[k].length); });
+    var nCol=Object.keys(cols).length;
+    var W=760,H=Math.max(300,maxRows*64+30), padX=70, colW=(W-padX*2)/Math.max(1,nCol-1||1);
+    Object.keys(cols).forEach(function(k){ var arr=cols[k],n=arr.length;
+      arr.forEach(function(m,i){ var x=padX + (+k)*colW; var y=H/2 + (i-(n-1)/2)*64; pos[m.id]={x:x,y:y}; }); });
+    return {pos:pos,W:W,H:H};
+  }
+
+  function esc(s){ return (s+'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
+
+  function drawDAG(conv){
+    var L=layout(conv), pos=L.pos, svg=document.getElementById('dag');
+    svg.setAttribute('viewBox','0 0 '+L.W+' '+L.H);
+    var ns='http://www.w3.org/2000/svg', g='';
+    // edges (ref -> message)
+    conv.messages.forEach(function(m){ var p=pos[m.id]; (m.refs||[]).forEach(function(r){ var q=pos[r]; if(!q)return;
+      var col=ROLE_COL[m.role];
+      g+='<path d="M'+(q.x+26)+' '+q.y+' C'+(q.x+70)+' '+q.y+' '+(p.x-70)+' '+p.y+' '+(p.x-26)+' '+p.y+'" fill="none" stroke="'+col+'" stroke-width="1.3" opacity="0.4"/>';
+    }); });
+    // nodes
+    conv.messages.forEach(function(m){ var p=pos[m.id], col=ROLE_COL[m.role];
+      var tag=m.role.slice(0,4);
+      g+='<g class="node">'
+        +'<circle cx="'+p.x+'" cy="'+p.y+'" r="22" fill="#0a0f1c" stroke="'+col+'" stroke-width="1.8"/>'
+        +'<text x="'+p.x+'" y="'+(p.y-2)+'" text-anchor="middle" font-size="8.5" fill="'+col+'" font-weight="700">'+tag+'</text>'
+        +'<text x="'+p.x+'" y="'+(p.y+9)+'" text-anchor="middle" font-size="7" fill="var(--lead)">'+m.id.replace('m-','')+'</text>'
+        +'<title>'+esc(m.id+'  '+m.role+'  ['+(m.status||'')+']  from='+m.from+'\n'+m.content)+'</title>'
+        +'</g>';
+    });
+    svg.innerHTML=g;
+  }
+
+  var CUR=null;
+  function runDemo(){
+    var c=buildDemo(); CUR=c;
+    drawDAG(c);
+    var s=c.stats(), order=['COMMAND','PROPOSAL','EVIDENCE','QUESTION','DECISION','DELEGATE','CODE','DOCUMENT'];
+    document.getElementById('stats').innerHTML=order.filter(function(r){return s[r];}).map(function(r){
+      return '<span class="s" style="color:'+ROLE_COL[r]+'"><b>'+s[r]+'</b> '+r+'</span>'; }).join('')
+      +'<span class="s"><b>'+c.messages.length+'</b> messages</span>';
+    var cyc=c.detectCycles();
+    document.getElementById('verdict').innerHTML='DAG cycle check: '+(cyc?'<b style="color:var(--decision)">✗ cycle detected</b>':'<b>✓ acyclic</b>')
+      +' &nbsp;—&nbsp; the audit is the graph: every node traces to its antecedent, every DECISION references the evidence that informed it.';
+    var chain=c.getChain('m-0012');
+    document.getElementById('trace').textContent='chain trace from m-0012 (final evidence):\n'
+      +chain.map(function(m){ return '  '+m.id+'  '+(m.role+'        ').slice(0,10)+(m.from+'              ').slice(0,15)+(m.refs.length?'← '+m.refs.join(', '):'(root)'); }).join('\n');
+    document.getElementById('jsonout').style.display='none';
+  }
+
+  function jsonOf(conv){
+    return '[\n'+conv.messages.map(function(m){
+      var d={maci:'0.1.0',id:m.id,ts:'2026-06-26T12:00:00Z',from:m.from,role:m.role,content:m.content};
+      if(m.authority)d.authority=m.authority; if(m.refs&&m.refs.length)d.refs=m.refs; if(m.status)d.status=m.status;
+      return '  '+JSON.stringify(d);
+    }).join(',\n')+'\n]';
+  }
+
+  // validator playground
+  function tryAdd(msg,label){
+    if(!CUR) runDemo();
+    var e=CUR.validate(msg), out=document.getElementById('valout');
+    if(e.length){ out.innerHTML='<span class="err">✓ rejected</span> <span class="dim">'+esc(label)+'</span><br>&nbsp;&nbsp;'+e.map(function(x){return '<span class="err">'+esc(x)+'</span>';}).join('<br>&nbsp;&nbsp;'); }
+    else { out.innerHTML='<span class="ok">✓ accepted</span> <span class="dim">'+esc(label)+'</span> — passes all eight rules + the DAG stays acyclic'; }
+  }
+
+  document.getElementById('runbtn').addEventListener('click',runDemo);
+  document.getElementById('jsonbtn').addEventListener('click',function(){
+    if(!CUR)runDemo(); var j=document.getElementById('jsonout');
+    if(j.style.display==='none'){ j.textContent=jsonOf(CUR); j.style.display='block'; } else { j.style.display='none'; }
+  });
+  document.getElementById('b5').addEventListener('click',function(){ tryAdd({id:'x1',role:'DECISION',from:'human',refs:[],status:'approved',content:'approved without refs'},'DECISION, no refs'); });
+  document.getElementById('b6').addEventListener('click',function(){ tryAdd({id:'x2',role:'DECISION',from:'human',refs:['m-0001'],status:'maybe',content:'undecided'},'DECISION, status "maybe"'); });
+  document.getElementById('b7').addEventListener('click',function(){ tryAdd({id:'x3',role:'PROPOSAL',from:'agent-x',refs:['m-9999'],content:'refs a ghost'},'PROPOSAL → ref m-9999'); });
+  document.getElementById('b8').addEventListener('click',function(){ tryAdd({id:'x4',role:'DELEGATE',from:'human',refs:['m-0001'],content:''},'DELEGATE, empty scope'); });
+  document.getElementById('bok').addEventListener('click',function(){ tryAdd({id:'x5',role:'PROPOSAL',from:'agent-alpha',refs:['m-0001'],content:'add a dead-letter queue for timed-out tasks'},'valid PROPOSAL → m-0001'); });
+
+  runDemo();
+})();
+</script>
+</body>
+</html>
